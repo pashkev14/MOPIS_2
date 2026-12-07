@@ -39,7 +39,7 @@
   // Упорядоченные разрешения (последнее совпадение побеждает)
   "permissions": [
     // 1. Запрет выхода за пределы директории репозитория
-    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
 
     // 2. Защита секретов и системных файлов внутри проекта
     { "action": "read", "resource": "*", "effect": "allow" },
