@@ -1,0 +1,82 @@
+# Java & Maven
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+dependency-reduced-pom.xml
+*.flattened-pom.xml
+release.properties
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+*.versionsBackup
+
+# Secrets & Local environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+*.ppk
+*.ovpn
+.npmrc
+.pypirc
+.netrc
+credentials.json
+auth.json
+secret*.json
+secrets.yaml
+secrets.yml
+secrets.json
+config/secrets*
+
+# OpenCode
+.opencode/cache/
+.opencode/state/
+.opencode/node_modules/
+.opencode/package.json
+.opencode/package-lock.json
+.opencode/bun.lock
+opencode.json
+# Защита работы 3-2: локальные материалы, не публикуются
+.opencode/agents/defense-prep.md
+.opencode/agents/report-builder.md
+.opencode/skills/defense-prep/
+.opencode/skills/report-builder/
+
+# Temporary logs & dumps
+logs/*.jsonl
+!logs/demo_example.jsonl
+logs/*.tmp
+logs/*.bak
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# IDE & OS files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.code-workspace
+.settings/
+.project
+.classpath
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Local artifacts & defense materials (never published)
+student-artifacts/

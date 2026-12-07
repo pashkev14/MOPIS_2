@@ -1,0 +1,21 @@
+# Участники процесса по графам журнала (вариант 3).
+# TODO(architect): согласовать полный перечень ролей и права на переходы.
+
+roles:
+  - id: mechanic
+    title: Слесарь-ремонтник
+  - id: electrician
+    title: Электромонтёр
+  - id: senior_mechanic
+    title: Старший механик (проверяющий)
+
+users:
+  - id: morozov
+    name: Морозов А. П.
+    roles: [mechanic]
+  - id: ilin
+    name: Ильин Д. В.
+    roles: [electrician]
+  - id: egorov
+    name: Егоров К. Л.
+    roles: [senior_mechanic]

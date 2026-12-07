@@ -1,0 +1,40 @@
+# Шаблон процесса узла: «Эксплуатация и проверка подшипникового узла».
+#
+# TODO(architect): описать состояния, действия, роли и события в docs/spec.md.
+# TODO(developer):   реализовать замер вибрации, замену подшипников и центровку.
+
+process: bearing_unit_service
+title: Эксплуатация и проверка подшипникового узла
+class: bearing_unit
+
+create_roles: [mechanic]
+
+actions:
+  - id: record_fault
+    title: Зафиксировать сбой
+  # TODO(architect): ревизия, замена подшипников, центровка, контрольный замер.
+
+predicates:
+  - id: vibration_in_range
+    parameter: vibration
+    operator: in_range
+  # TODO(architect): предикат сравнения с max_vibration.
+
+states:
+  - id: serviceable
+    title: Подшипниковый узел исправен
+    initial: true
+    roles: [mechanic]
+  - id: fault
+    title: Неисправен (сбой)
+    roles: [mechanic]
+  # TODO(architect): maintenance.
+
+transitions:
+  - from: serviceable
+    action: record_fault
+    to: fault
+    emit:
+      - event: node_fault
+        to: owner # TODO: обратная связь с агрегатом-владельцем
+  # TODO(architect): остальные переходы.

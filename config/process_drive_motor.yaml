@@ -1,0 +1,40 @@
+# Шаблон процесса узла: «Эксплуатация и проверка приводного электродвигателя».
+#
+# TODO(architect): описать состояния, действия, роли и события в docs/spec.md.
+# TODO(developer):   реализовать проверку сопротивления изоляции и стендовое испытание.
+
+process: drive_motor_service
+title: Эксплуатация и проверка приводного электродвигателя
+class: drive_motor
+
+create_roles: [electrician]
+
+actions:
+  - id: record_fault
+    title: Зафиксировать сбой
+  # TODO(architect): ревизия, сушка/пропитка обмотки, стендовое испытание, осмотр.
+
+predicates:
+  - id: insulation_in_range
+    parameter: insulation_resistance
+    operator: in_range
+  # TODO(architect): предикат сравнения с min_insulation_resistance.
+
+states:
+  - id: serviceable
+    title: Электродвигатель исправен
+    initial: true
+    roles: [electrician]
+  - id: fault
+    title: Неисправен (сбой)
+    roles: [electrician]
+  # TODO(architect): maintenance.
+
+transitions:
+  - from: serviceable
+    action: record_fault
+    to: fault
+    emit:
+      - event: node_fault
+        to: owner # TODO: обратная связь с агрегатом-владельцем
+  # TODO(architect): остальные переходы.

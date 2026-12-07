@@ -1,0 +1,86 @@
+# Готовые объекты по пяти хронологическим записям журнала (вариант 3).
+#
+# Технические замеры хранятся в объекте и меняются по ходу процесса
+# (в 3-1-2 движок этого не умел — доработка ядра описана в docs/spec.md).
+#
+# TODO(architect): после согласования механизма композиции заменить links.nodes
+# на строгую композицию (узел принадлежит ровно одному агрегату, без циклов).
+
+objects:
+  # --- Насос вихревой Corken FD-150, зав. № НС-704, поз. Н-1 ---
+  - id: pump-n1
+    class: pump
+    values:
+      model: Corken FD-150
+      serial_number: НС-704
+      year: 2021
+      position: Н-1
+      corpus_temp: 42
+    links:
+      nodes: [motor-ed41, bearing-pu01]
+
+  - id: motor-ed41
+    class: drive_motor
+    values:
+      model: ЭД-41
+      serial_number: ЭД-41
+      insulation_resistance: 28.0
+
+  - id: bearing-pu01
+    class: bearing_unit
+    values:
+      model: ПУ-01
+      serial_number: ПУ-01
+      vibration: 2.3
+
+  # --- Компрессор поршневой Corken 291, зав. № КМ-319, поз. К-2 ---
+  - id: compressor-k2
+    class: compressor
+    values:
+      model: Corken 291
+      serial_number: КМ-319
+      year: 2020
+      position: К-2
+      corpus_temp: 64
+    links:
+      nodes: [motor-ed55, bearing-pu08]
+
+  - id: motor-ed55
+    class: drive_motor
+    values:
+      model: ЭД-55
+      serial_number: ЭД-55
+      insulation_resistance: 2.1
+
+  - id: bearing-pu08
+    class: bearing_unit
+    values:
+      model: ПУ-08
+      serial_number: ПУ-08
+      vibration: 3.2
+
+  # --- Насос центробежный ЦНГ-70М-1, зав. № НС-812, поз. Н-3 ---
+  - id: pump-n3
+    class: pump
+    values:
+      model: ЦНГ-70М-1
+      serial_number: НС-812
+      year: 2022
+      position: Н-3
+      corpus_temp: 38
+    links:
+      nodes: [motor-ed62, bearing-pu14]
+
+  - id: motor-ed62
+    class: drive_motor
+    values:
+      model: ЭД-62
+      serial_number: ЭД-62
+      insulation_resistance: 35.0
+
+  - id: bearing-pu14
+    class: bearing_unit
+    values:
+      model: ПУ-14
+      serial_number: ПУ-14
+      vibration: 1.9

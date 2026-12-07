@@ -1,0 +1,29 @@
+# Сценарий демонстрации (заготовка).
+# Команды будут дополнены после восстановления полной модели процессов.
+#
+# Соответствие записям журнала (вариант 3):
+#   строка 1 — ТО-1 насоса Н-1   (pump-n1, motor-ed41, bearing-pu01)
+#   строка 2 — текущий ремонт компрессора К-2 (compressor-k2, motor-ed55, bearing-pu08)
+#   строка 3 — ТО-2 насоса Н-3   (pump-n3, motor-ed62, bearing-pu14)
+#   строка 4 — внеплановый ремонт насоса Н-1 (повторный цикл)
+#   строка 5 — ТО-1 компрессора К-2 (повторный цикл)
+#
+# TODO(architect): согласовать полный набор команд, событий и метаданных.
+
+commands:
+  # --- строка 1: плановое ТО-1 насоса Н-1 ---
+  - {type: start, user: morozov, object: pump-n1}
+  - {type: start, user: ilin, object: motor-ed41}
+  - {type: start, user: morozov, object: bearing-pu01}
+
+  # --- строка 2: текущий ремонт компрессора К-2 (дефект изоляции ЭД-55) ---
+  - {type: start, user: morozov, object: compressor-k2}
+  - {type: start, user: ilin, object: motor-ed55}
+  - {type: start, user: morozov, object: bearing-pu08}
+
+  # --- строка 3: плановое ТО-2 насоса Н-3 ---
+  - {type: start, user: morozov, object: pump-n3}
+  - {type: start, user: ilin, object: motor-ed62}
+  - {type: start, user: morozov, object: bearing-pu14}
+
+  # TODO: команды действий, повторные циклы (строки 4–5) и отказы.

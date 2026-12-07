@@ -1,0 +1,108 @@
+# Восстановленная модель объектов по журналу ТОиР насосов и компрессоров СУГ
+# (ГОСТ Р 54982-2012, Приложение Ц, вариант 3).
+#
+# Механизм объектной модели 3-1-2 — наследование параметров (`parent`).
+# Задание 3-2 дополнительно требует строгую композицию физических узлов;
+# способ её описания в конфигурации определит `architect` в docs/spec.md.
+#
+# TODO(architect): согласовать синтаксис блока композиции узлов и его загрузку.
+# TODO(architect): согласовать общий шаблон процесса для базового класса оборудования.
+
+classes:
+  # ---------------------------------------------------------------------------
+  # Оборудование: базовый класс + два подвида с разными допусками температуры
+  # ---------------------------------------------------------------------------
+  - id: equipment
+    title: Насосно-компрессорный агрегат СУГ
+    parameters:
+      - id: model
+        title: Марка, тип
+        type: string
+      - id: serial_number
+        title: Заводской номер
+        type: string
+      - id: year
+        title: Год изготовления
+        type: integer
+        min: 1950
+        max: 2100
+      - id: position
+        title: Номер по технологической схеме
+        type: string
+      - id: max_corpus_temp
+        title: Допустимая температура корпуса, °C
+        type: decimal
+        min: 0
+        max: 200
+      - id: corpus_temp
+        title: Фактическая температура корпуса, °C
+        type: decimal
+        min: 0
+        max: 300
+
+  - id: pump
+    title: Насос жидкой фазы СУГ
+    parent: equipment
+    parameters:
+      - id: max_corpus_temp # переопределение допуска: не выше 60 °C
+        title: Допустимая температура корпуса, °C
+        type: decimal
+        min: 0
+        max: 60
+        default: 60
+
+  - id: compressor
+    title: Газовый компрессор паровой фазы СУГ
+    parent: equipment
+    parameters:
+      - id: max_corpus_temp # переопределение допуска: не выше 80 °C
+        title: Допустимая температура корпуса, °C
+        type: decimal
+        min: 0
+        max: 80
+        default: 80
+
+  # ---------------------------------------------------------------------------
+  # Физические узлы (строгая композиция): одинаковы для насосов и компрессоров
+  # ---------------------------------------------------------------------------
+  - id: drive_motor
+    title: Приводной электродвигатель
+    parameters:
+      - id: model
+        title: Марка, тип
+        type: string
+      - id: serial_number
+        title: Заводской номер
+        type: string
+      - id: min_insulation_resistance
+        title: Минимальное сопротивление изоляции обмоток, МОм
+        type: decimal
+        min: 0
+        max: 1000
+        default: 5.0
+      - id: insulation_resistance
+        title: Фактическое сопротивление изоляции обмоток, МОм
+        type: decimal
+        min: 0
+        max: 1000
+
+  - id: bearing_unit
+    title: Подшипниковый узел вала
+    parameters:
+      - id: model
+        title: Марка, тип
+        type: string
+      - id: serial_number
+        title: Заводской номер
+        type: string
+      - id: max_vibration
+        title: Допустимая СКЗ виброскорости, мм/с
+        type: decimal
+        min: 0
+        max: 100
+        default: 4.5
+      - id: vibration
+        title: Фактическая СКЗ виброскорости, мм/с
+        type: decimal
+        min: 0
+        max: 100

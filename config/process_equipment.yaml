@@ -1,0 +1,46 @@
+# Шаблон процесса оборудования: «Эксплуатация и ТОиР агрегата».
+#
+# В 3-1-2 шаблон привязан к ТОЧНОМУ классу. Задание 3-2 требует общий шаблон
+# для базового класса, работающий для подвидов (pump и compressor) с проверкой
+# допусков конкретного подкласса.
+#
+# TODO(architect): описать состояния, действия, роли, события и условия
+#                  в docs/spec.md и согласовать точки доработки ядра.
+# TODO(developer):   реализовать общий шаблон для наследников без хардкода.
+
+process: equipment_maintenance
+title: Эксплуатация и ТОиР насосно-компрессорного агрегата
+class: equipment # TODO: общий шаблон на базовый класс (доработка ядра)
+
+create_roles: [mechanic]
+
+actions:
+  - id: start_maintenance
+    title: Начать плановый ТОиР
+  # TODO(architect): добавить действия завершения, приёмки и пуска.
+
+predicates:
+  - id: corpus_temp_in_range
+    parameter: corpus_temp
+    operator: in_range
+  # TODO(architect): добавить предикаты состояния и last_action узлов,
+  #                  проверку комплекта узлов и допусков подкласса.
+
+states:
+  - id: operating
+    title: В эксплуатации
+    initial: true
+    roles: [mechanic]
+  - id: maintenance
+    title: Проведение ТОиР и устранение дефектов
+    roles: [mechanic]
+  # TODO(architect): inspection, awaiting_launch, decommissioned.
+
+transitions:
+  - from: operating
+    action: start_maintenance
+    to: maintenance
+    emit:
+      - event: maintenance_started
+        to: nodes # TODO: адресация узлов после согласования композиции
+  # TODO(architect): остальные переходы, события и условия.
