@@ -1,0 +1,38 @@
+roles:
+  - id: developer
+    title: Разработчик
+  - id: kb
+    title: Конструкторское бюро
+  - id: to
+    title: Технологический отдел
+  - id: omts
+    title: Отдел материально-технического снабжения
+  - id: chief_designer
+    title: Главный конструктор
+  - id: manager
+    title: Менеджер по заказам
+  - id: inspector
+    title: Проверяющий заказчика
+
+users:
+  - id: ivanov
+    name: Иванов И. И.
+    roles: [developer]
+  - id: petrov
+    name: Петров П. П.
+    roles: [kb]
+  - id: sokolova
+    name: Соколова А. В.
+    roles: [to]
+  - id: kuznetsov
+    name: Кузнецов Д. С.
+    roles: [omts]
+  - id: sidorov
+    name: Сидоров С. С.
+    roles: [chief_designer, omts] # несколько ролей: прав больше
+  - id: morozov
+    name: Морозов М. М.
+    roles: [manager]
+  - id: volkova
+    name: Волкова В. В.
+    roles: [inspector]

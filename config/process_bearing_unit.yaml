@@ -1,24 +1,36 @@
-# Шаблон процесса узла: «Эксплуатация и проверка подшипникового узла».
-#
-# TODO(architect): описать состояния, действия, роли и события в docs/spec.md.
-# TODO(developer):   реализовать замер вибрации, замену подшипников и центровку.
+# Шаблон процесса узла: «Эксплуатация и ремонт подшипникового узла».
+# См. docs/spec.md §2.3. Структура симметрична процессу электродвигателя:
+#   * vibration_test — контрольный замер вибрации (проверка допуска) — «сильный» путь;
+#   * inspect        — внешний осмотр без проверки — «слабый» путь.
 
 process: bearing_unit_service
-title: Эксплуатация и проверка подшипникового узла
+title: Эксплуатация и ремонт подшипникового узла
 class: bearing_unit
 
 create_roles: [mechanic]
 
 actions:
+  - id: measure_vibration
+    title: Замерить СКЗ виброскорости
   - id: record_fault
     title: Зафиксировать сбой
-  # TODO(architect): ревизия, замена подшипников, центровка, контрольный замер.
+  - id: take_for_repair
+    title: Взять в ремонт
+  - id: replace_bearings
+    title: Заменить подшипники и отцентровать вал
+  - id: vibration_test
+    title: Контрольный замер вибрации
+  - id: inspect
+    title: Внешний осмотр
 
 predicates:
-  - id: vibration_in_range
+  - id: vibration_measured
     parameter: vibration
-    operator: in_range
-  # TODO(architect): предикат сравнения с max_vibration.
+    operator: filled
+  - id: vibration_ok
+    parameter: vibration
+    operator: '<='
+    parameter_ref: max_vibration
 
 states:
   - id: serviceable
@@ -28,13 +40,73 @@ states:
   - id: fault
     title: Неисправен (сбой)
     roles: [mechanic]
-  # TODO(architect): maintenance.
+  - id: maintenance
+    title: Ревизия, замена подшипников, центровка
+    roles: [mechanic]
 
 transitions:
+  # замер в эксплуатации — обновление vibration (M3)
+  - from: serviceable
+    action: measure_vibration
+    to: serviceable
+    update:
+      - parameter: vibration
+        input: vibration
+
+  # фиксация сбоя только по подтверждённому замеру вне допуска; уведомление владельца
   - from: serviceable
     action: record_fault
     to: fault
+    condition:
+      - [vibration_measured, not vibration_ok]
     emit:
       - event: node_fault
-        to: owner # TODO: обратная связь с агрегатом-владельцем
-  # TODO(architect): остальные переходы.
+        to: owner
+
+  # ручное взятие в ремонт — только из состояния сбоя
+  - from: fault
+    action: take_for_repair
+    to: maintenance
+
+  # плановый ТОиР от владельца
+  - from: serviceable
+    on_event: maintenance_started
+    source: owner
+    to: maintenance
+
+  # возврат на доработку от владельца
+  - from: serviceable
+    on_event: rework_requested
+    source: owner
+    to: maintenance
+
+  # повторный замер в ремонте
+  - from: maintenance
+    action: measure_vibration
+    to: maintenance
+    update:
+      - parameter: vibration
+        input: vibration
+
+  # замена подшипников и центровка вала (строка 4 журнала); метаданные — в meta команды
+  - from: maintenance
+    action: replace_bearings
+    to: maintenance
+
+  # контрольный замер вибрации — «сильный» путь в исправное состояние
+  - from: maintenance
+    action: vibration_test
+    to: serviceable
+    condition:
+      - [vibration_ok]
+
+  # внешний осмотр — «слабый» путь: last_action = inspect, приёмку не пройдёт
+  - from: maintenance
+    action: inspect
+    to: serviceable
+
+  # идемпотентная повторная доставка возврата на доработку
+  - from: maintenance
+    on_event: rework_requested
+    source: owner
+    to: maintenance

@@ -1,0 +1,152 @@
+objects:
+  - id: cmp-1
+    class: component
+    values:
+      designation: АБВГ.757412.001
+      mass: 0.35
+      is_produced: "yes"
+      suppliers_count: 3
+      tech_process_approved: "yes"
+      # supplier_approved не задан -> "no" по умолчанию
+
+  - id: cmp-custom
+    class: component
+    values:
+      designation: АБВГ.757412.002
+      mass: 12.5
+      is_produced: "no"
+      suppliers_count: 0
+      supplier_approved: "yes"
+      tech_process_approved: "yes"
+
+  - id: cmp-heavy # масса вне диапазона подкласса component (max 250), но в диапазоне item
+    class: component
+    values:
+      designation: АБВГ.757412.003
+      mass: 320
+      is_produced: "yes"
+      suppliers_count: 2
+      tech_process_approved: "yes"
+
+  - id: cmp-undefined # все значения по умолчанию; designation не задано
+    class: component
+
+  - id: cmp-explicit-null # явный null не заменяется значением по умолчанию
+    class: component
+    values:
+      designation: АБВГ.757412.004
+      mass: 5.0
+      is_produced: "yes"
+      suppliers_count: null
+      tech_process_approved: "yes"
+
+  - id: itm-1 # объект базового класса: шаблона для item нет
+    class: item
+    values:
+      designation: АБВГ.300000.001
+      mass: 25.0
+
+  # --- взаимодействие: заказы и заказчики ---
+  - id: order-1
+    class: order
+    values:
+      designation: ЗК-001
+      amount: 5000
+    links:
+      customer: [company-1]
+
+  - id: company-1
+    class: company
+    values:
+      name: Заказчик № 1
+    links:
+      orders: [order-1]
+
+  - id: order-2
+    class: order
+    values:
+      designation: ЗК-002
+      amount: 12000
+    links:
+      customer: [company-2]
+
+  - id: company-2
+    class: company
+    values:
+      name: Заказчик № 2
+    links:
+      orders: [order-2]
+
+  - id: order-3
+    class: order
+    values:
+      designation: ЗК-003
+      amount: 900
+    links:
+      customer: [company-3]
+
+  - id: company-3
+    class: company
+    values:
+      name: Заказчик № 3
+    links:
+      orders: [order-3]
+
+  - id: order-multi # две связи customer: агрегатор all проверяет оба процесса
+    class: order
+    values:
+      designation: ЗК-007
+      amount: 50000
+    links:
+      customer: [company-1, company-2]
+
+  - id: order-quick # два заказчика; процесс company-5 не запускается
+    class: order
+    values:
+      designation: ЗК-008
+      amount: 700
+    links:
+      customer: [company-4, company-5]
+
+  - id: company-4
+    class: company
+    values:
+      name: Заказчик № 4
+    links:
+      orders: [order-quick]
+
+  - id: company-5
+    class: company
+    values:
+      name: Заказчик № 5
+    links:
+      orders: [order-quick]
+
+  - id: order-heavy
+    class: order
+    values:
+      designation: ЗК-004
+      amount: 150000
+    links:
+      customer: [company-1]
+
+  - id: order-unlinked # связь customer не задана
+    class: order
+    values:
+      designation: ЗК-005
+      amount: 300
+
+  - id: order-orphan
+    class: order
+    values:
+      designation: ЗК-006
+      amount: 700
+    links:
+      customer: [company-9]
+
+  - id: company-9
+    class: company
+    values:
+      name: Заказчик № 9
+    links:
+      orders: [order-orphan]

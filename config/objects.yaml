@@ -1,13 +1,20 @@
 # Готовые объекты по пяти хронологическим записям журнала (вариант 3).
+# См. docs/spec.md §1.5 и §4.2.
 #
-# Технические замеры хранятся в объекте и меняются по ходу процесса
-# (в 3-1-2 движок этого не умел — доработка ядра описана в docs/spec.md).
+# Три агрегата и шесть узлов. Состав узлов задаётся строгой композицией:
+# узел принадлежит ровно одному агрегату, обратная ссылка `owner` строится ядром,
+# циклы запрещены при загрузке. Один и тот же объект используется в нескольких
+# строках журнала (pump-n1 — строки 1 и 4, compressor-k2 — строки 2 и 5):
+# повторный цикл идёт по тому же экземпляру процесса без перезапуска.
 #
-# TODO(architect): после согласования механизма композиции заменить links.nodes
-# на строгую композицию (узел принадлежит ровно одному агрегату, без циклов).
+# Начальные значения замеров — состояние ДО первой записи журнала (допущение 1.8):
+# значения из графы «Выявленные дефекты» вносятся командами, поэтому в журнале JSONL
+# видно изменение before → after.
 
 objects:
-  # --- Насос вихревой Corken FD-150, зав. № НС-704, поз. Н-1 ---
+  # =====================================================================
+  # Строки 1 и 4: насос вихревой Corken FD-150, зав. № НС-704, поз. Н-1
+  # =====================================================================
   - id: pump-n1
     class: pump
     values:
@@ -15,25 +22,32 @@ objects:
       serial_number: НС-704
       year: 2021
       position: Н-1
-      corpus_temp: 42
-    links:
-      nodes: [motor-ed41, bearing-pu01]
+      max_corpus_temp: 60      # действующий допуск насоса (переопределён в классе pump)
+      corpus_temp: 47          # замер до периода; по журналу 42 (стр. 1), 64 → 44 (стр. 4)
+    composition:
+      nodes:
+        motor: [motor-ed41]
+        bearing: [bearing-pu01]
 
   - id: motor-ed41
     class: drive_motor
     values:
       model: ЭД-41
       serial_number: ЭД-41
-      insulation_resistance: 28.0
+      min_insulation_resistance: 5.0
+      insulation_resistance: 21.0   # по журналу 28,0 (стр. 1), 24,0 (стр. 4)
 
   - id: bearing-pu01
     class: bearing_unit
     values:
       model: ПУ-01
       serial_number: ПУ-01
-      vibration: 2.3
+      max_vibration: 4.5
+      vibration: 2.9                # по журналу 2,3 (стр. 1), 6,4 → 2,1 (стр. 4)
 
-  # --- Компрессор поршневой Corken 291, зав. № КМ-319, поз. К-2 ---
+  # =====================================================================
+  # Строки 2 и 5: компрессор поршневой Corken 291, зав. № КМ-319, поз. К-2
+  # =====================================================================
   - id: compressor-k2
     class: compressor
     values:
@@ -41,25 +55,32 @@ objects:
       serial_number: КМ-319
       year: 2020
       position: К-2
-      corpus_temp: 64
-    links:
-      nodes: [motor-ed55, bearing-pu08]
+      max_corpus_temp: 80      # действующий допуск компрессора (переопределён в классе compressor)
+      corpus_temp: 58          # по журналу 64 (стр. 2), 61 (стр. 5)
+    composition:
+      nodes:
+        motor: [motor-ed55]
+        bearing: [bearing-pu08]
 
   - id: motor-ed55
     class: drive_motor
     values:
       model: ЭД-55
       serial_number: ЭД-55
-      insulation_resistance: 2.1
+      min_insulation_resistance: 5.0
+      insulation_resistance: 12.0   # по журналу 2,1 → 18,5 (стр. 2), 17,0 (стр. 5)
 
   - id: bearing-pu08
     class: bearing_unit
     values:
       model: ПУ-08
       serial_number: ПУ-08
-      vibration: 3.2
+      max_vibration: 4.5
+      vibration: 3.5                # по журналу 3,2 (стр. 2), 3,4 (стр. 5)
 
-  # --- Насос центробежный ЦНГ-70М-1, зав. № НС-812, поз. Н-3 ---
+  # =====================================================================
+  # Строка 3: насос центробежный ЦНГ-70М-1, зав. № НС-812, поз. Н-3
+  # =====================================================================
   - id: pump-n3
     class: pump
     values:
@@ -67,20 +88,25 @@ objects:
       serial_number: НС-812
       year: 2022
       position: Н-3
-      corpus_temp: 38
-    links:
-      nodes: [motor-ed62, bearing-pu14]
+      max_corpus_temp: 60
+      corpus_temp: 41               # по журналу 38 (стр. 3)
+    composition:
+      nodes:
+        motor: [motor-ed62]
+        bearing: [bearing-pu14]
 
   - id: motor-ed62
     class: drive_motor
     values:
       model: ЭД-62
       serial_number: ЭД-62
-      insulation_resistance: 35.0
+      min_insulation_resistance: 5.0
+      insulation_resistance: 30.0   # по журналу 35,0 (стр. 3)
 
   - id: bearing-pu14
     class: bearing_unit
     values:
       model: ПУ-14
       serial_number: ПУ-14
-      vibration: 1.9
+      max_vibration: 4.5
+      vibration: 2.2                # по журналу 1,9 (стр. 3)

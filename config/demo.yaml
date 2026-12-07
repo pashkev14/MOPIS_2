@@ -1,29 +1,386 @@
-# Сценарий демонстрации (заготовка).
-# Команды будут дополнены после восстановления полной модели процессов.
+# Сценарий демонстрации (вариант 3). Хронология журнала ТОиР, строки 1–5.
+# См. docs/spec.md §8.1 (S1–S5) и §4.5.
 #
-# Соответствие записям журнала (вариант 3):
-#   строка 1 — ТО-1 насоса Н-1   (pump-n1, motor-ed41, bearing-pu01)
-#   строка 2 — текущий ремонт компрессора К-2 (compressor-k2, motor-ed55, bearing-pu08)
-#   строка 3 — ТО-2 насоса Н-3   (pump-n3, motor-ed62, bearing-pu14)
-#   строка 4 — внеплановый ремонт насоса Н-1 (повторный цикл)
-#   строка 5 — ТО-1 компрессора К-2 (повторный цикл)
+# Соответствие записям журнала (ГОСТ Р 54982-2012, Приложение Ц):
+#   строка 1 — ТО-1 насоса Н-1          (pump-n1, motor-ed41, bearing-pu01) — S1
+#   строка 2 — текущий ремонт К-2       (compressor-k2, motor-ed55, bearing-pu08) — S2
+#   строка 3 — ТО-2 насоса Н-3          (pump-n3, motor-ed62, bearing-pu14) — S3
+#   строка 4 — внеплановый ремонт Н-1   (pump-n1 повторно) — S4
+#   строка 5 — ТО-1 компрессора К-2     (compressor-k2 повторно) — S5
 #
-# TODO(architect): согласовать полный набор команд, событий и метаданных.
+# Повторные строки 4 и 5 идут по тем же экземплярам процессов, что и 1 и 2,
+# без повторного `start`: цикл operating → maintenance → inspection → operating
+# проходится многократно. Метаданные (journal_entry, work_type, даты, defect,
+# elimination_date, remark) переносятся в JSONL без интерпретации.
 
 commands:
-  # --- строка 1: плановое ТО-1 насоса Н-1 ---
+  # =====================================================================
+  # СТРОКА 1 — плановое ТО-1 насоса Н-1
+  # =====================================================================
   - {type: start, user: morozov, object: pump-n1}
-  - {type: start, user: ilin, object: motor-ed41}
+  - {type: start, user: ilin,    object: motor-ed41}
   - {type: start, user: morozov, object: bearing-pu01}
 
-  # --- строка 2: текущий ремонт компрессора К-2 (дефект изоляции ЭД-55) ---
+  # плановый ТОиР: узлы по событию maintenance_started уходят в ремонт
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: start_maintenance
+    meta: {journal_entry: 1, work_type: Техническое обслуживание (ТО-1),
+           planned_date: '2026-02-12', actual_date: '2026-02-12'}
+
+  # замеры и контрольные испытания узлов
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: measure_vibration
+    inputs: {vibration: 2.3}
+    meta: {journal_entry: 1, actual_date: '2026-02-12'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: vibration_test
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: measure_insulation
+    inputs: {insulation_resistance: 28.0}
+    meta: {journal_entry: 1, actual_date: '2026-02-12'}
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: insulation_test
+
+  # замер температуры корпуса и приёмка
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 42}
+    meta: {journal_entry: 1, actual_date: '2026-02-12'}
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: submit_for_inspection
+    meta: {journal_entry: 1, work_type: Техническое обслуживание (ТО-1)}
+  - type: action
+    user: egorov
+    object: pump-n1
+    action: accept
+    meta: {journal_entry: 1, actual_date: '2026-02-12'}
+
+  # =====================================================================
+  # СТРОКА 2 — текущий ремонт компрессора К-2 (дефект изоляции ЭД-55)
+  # =====================================================================
   - {type: start, user: morozov, object: compressor-k2}
-  - {type: start, user: ilin, object: motor-ed55}
+  - {type: start, user: ilin,    object: motor-ed55}
   - {type: start, user: morozov, object: bearing-pu08}
 
-  # --- строка 3: плановое ТО-2 насоса Н-3 ---
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: start_maintenance
+    meta: {journal_entry: 2, work_type: Текущий ремонт,
+           planned_date: '2026-04-18', actual_date: '2026-04-19'}
+
+  # вибрация ПУ-08 в норме
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: measure_vibration
+    inputs: {vibration: 3.2}
+    meta: {journal_entry: 2, actual_date: '2026-04-19'}
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: vibration_test
+
+  # падение изоляции ЭД-55: замер 2,1 МОм, контрольное испытание отклонено условием
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: measure_insulation
+    inputs: {insulation_resistance: 2.1}
+    meta: {journal_entry: 2, work_type: Текущий ремонт, actual_date: '2026-04-19',
+           defect: 'Падение сопротивления изоляции статора ЭД-55 до 2,1 МОм (норма >= 5,0 МОм)'}
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: insulation_test
+
+  # температура ступени сжатия 64 °C — в допуске компрессора (80 °C)
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 64}
+    meta: {journal_entry: 2, actual_date: '2026-04-19'}
+
+  # приёмка отклонена: ЭД-55 не прошёл контрольное испытание (motor_tested = ложь)
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: submit_for_inspection
+    meta: {journal_entry: 2, work_type: Текущий ремонт}
+  - type: action
+    user: egorov
+    object: compressor-k2
+    action: accept
+    meta: {journal_entry: 2, actual_date: '2026-04-19'}
+  # возврат на доработку: событие rework_requested переводит узлы в ремонт
+  - type: action
+    user: egorov
+    object: compressor-k2
+    action: return_for_rework
+    meta: {journal_entry: 2, remark: 'ЭД-55: изоляция ниже нормы, требуется сушка и пропитка'}
+
+  # устранение дефекта и повторные контрольные испытания
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: repair_insulation
+    meta: {journal_entry: 2, defect: 'Сушка и пропитка обмотки ЭД-55',
+           elimination_date: '2026-04-21'}
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: measure_insulation
+    inputs: {insulation_resistance: 18.5}
+    meta: {journal_entry: 2, actual_date: '2026-04-21'}
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: insulation_test
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: measure_vibration
+    inputs: {vibration: 3.2}
+    meta: {journal_entry: 2, actual_date: '2026-04-21'}
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: vibration_test
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: submit_for_inspection
+    meta: {journal_entry: 2, work_type: Текущий ремонт}
+  - type: action
+    user: egorov
+    object: compressor-k2
+    action: accept
+    meta: {journal_entry: 2, actual_date: '2026-04-21', elimination_date: '2026-04-21'}
+
+  # =====================================================================
+  # СТРОКА 3 — плановое ТО-2 насоса Н-3
+  # =====================================================================
   - {type: start, user: morozov, object: pump-n3}
-  - {type: start, user: ilin, object: motor-ed62}
+  - {type: start, user: ilin,    object: motor-ed62}
   - {type: start, user: morozov, object: bearing-pu14}
 
-  # TODO: команды действий, повторные циклы (строки 4–5) и отказы.
+  - type: action
+    user: morozov
+    object: pump-n3
+    action: start_maintenance
+    meta: {journal_entry: 3, work_type: Техническое обслуживание (ТО-2),
+           planned_date: '2026-07-05', actual_date: '2026-07-05'}
+  - type: action
+    user: morozov
+    object: bearing-pu14
+    action: measure_vibration
+    inputs: {vibration: 1.9}
+    meta: {journal_entry: 3, actual_date: '2026-07-05'}
+  - type: action
+    user: morozov
+    object: bearing-pu14
+    action: vibration_test
+  - type: action
+    user: ilin
+    object: motor-ed62
+    action: measure_insulation
+    inputs: {insulation_resistance: 35.0}
+    meta: {journal_entry: 3, actual_date: '2026-07-05'}
+  - type: action
+    user: ilin
+    object: motor-ed62
+    action: insulation_test
+  - type: action
+    user: morozov
+    object: pump-n3
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 38}
+    meta: {journal_entry: 3, actual_date: '2026-07-05'}
+  - type: action
+    user: morozov
+    object: pump-n3
+    action: submit_for_inspection
+    meta: {journal_entry: 3, work_type: Техническое обслуживание (ТО-2)}
+  - type: action
+    user: egorov
+    object: pump-n3
+    action: accept
+    meta: {journal_entry: 3, actual_date: '2026-07-05'}
+
+  # =====================================================================
+  # СТРОКА 4 — внеплановый ремонт насоса Н-1 (повторный цикл, без start)
+  # =====================================================================
+  # повышенная вибрация ПУ-01: замер 6,4 мм/с и фиксация сбоя
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: measure_vibration
+    inputs: {vibration: 6.4}
+    meta: {journal_entry: 4, work_type: Внеплановый ремонт, actual_date: '2026-10-09',
+           defect: 'Повышенная вибрация ПУ-01 6,4 мм/с (допуск <= 4,5 мм/с)'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: record_fault
+    meta: {journal_entry: 4, work_type: Внеплановый ремонт,
+           defect: 'Повышенная вибрация ПУ-01 6,4 мм/с (допуск <= 4,5 мм/с)'}
+  # агрегат сам ушёл в maintenance по событию node_fault; взятие узла в ремонт
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: take_for_repair
+    meta: {journal_entry: 4}
+
+  # замеры: перегрев корпуса 64 °C (выше нормы насоса 60 °C), изоляция ЭД-41 в норме
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 64}
+    meta: {journal_entry: 4, actual_date: '2026-10-09',
+           defect: 'Перегрев корпуса до 64 °C (выше нормы насоса <= 60 °C)'}
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: measure_insulation
+    inputs: {insulation_resistance: 24.0}
+    meta: {journal_entry: 4, actual_date: '2026-10-09'}
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: insulation_test
+
+  # ремонт ПУ-01: замена подшипников и центровка, вибрация 2,1 мм/с
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: replace_bearings
+    meta: {journal_entry: 4, defect: 'Замена подшипников ПУ-01, центровка валов',
+           elimination_date: '2026-10-11'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: measure_vibration
+    inputs: {vibration: 2.1}
+    meta: {journal_entry: 4, actual_date: '2026-10-11'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: vibration_test
+
+  # приёмка отклонена: 64 °C выше допуска насоса (60 °C)
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: submit_for_inspection
+    meta: {journal_entry: 4, work_type: Внеплановый ремонт}
+  - type: action
+    user: egorov
+    object: pump-n1
+    action: accept
+    meta: {journal_entry: 4, actual_date: '2026-10-11'}
+  - type: action
+    user: egorov
+    object: pump-n1
+    action: return_for_rework
+    meta: {journal_entry: 4, remark: 'Температура корпуса 64 °C выше нормы 60 °C'}
+
+  # устранение перегрева: 44 °C и повторный цикл испытаний
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 44}
+    meta: {journal_entry: 4, actual_date: '2026-10-11', elimination_date: '2026-10-11'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: measure_vibration
+    inputs: {vibration: 2.1}
+    meta: {journal_entry: 4, actual_date: '2026-10-11'}
+  - type: action
+    user: morozov
+    object: bearing-pu01
+    action: vibration_test
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: measure_insulation
+    inputs: {insulation_resistance: 24.0}
+    meta: {journal_entry: 4, actual_date: '2026-10-11'}
+  - type: action
+    user: ilin
+    object: motor-ed41
+    action: insulation_test
+  - type: action
+    user: morozov
+    object: pump-n1
+    action: submit_for_inspection
+    meta: {journal_entry: 4, work_type: Внеплановый ремонт}
+  - type: action
+    user: egorov
+    object: pump-n1
+    action: accept
+    meta: {journal_entry: 4, actual_date: '2026-10-11', elimination_date: '2026-10-11'}
+
+  # =====================================================================
+  # СТРОКА 5 — плановое ТО-1 компрессора К-2 (повторный цикл, без start)
+  # =====================================================================
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: start_maintenance
+    meta: {journal_entry: 5, work_type: Техническое обслуживание (ТО-1),
+           planned_date: '2026-11-20', actual_date: '2026-11-20'}
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: measure_vibration
+    inputs: {vibration: 3.4}
+    meta: {journal_entry: 5, actual_date: '2026-11-20'}
+  - type: action
+    user: morozov
+    object: bearing-pu08
+    action: vibration_test
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: measure_insulation
+    inputs: {insulation_resistance: 17.0}
+    meta: {journal_entry: 5, actual_date: '2026-11-20'}
+  - type: action
+    user: ilin
+    object: motor-ed55
+    action: insulation_test
+  # 61 °C проходит допуск компрессора 80 °C — тот же шаблон, другой подкласс
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: measure_corpus_temp
+    inputs: {corpus_temp: 61}
+    meta: {journal_entry: 5, actual_date: '2026-11-20'}
+  - type: action
+    user: morozov
+    object: compressor-k2
+    action: submit_for_inspection
+    meta: {journal_entry: 5, work_type: Техническое обслуживание (ТО-1)}
+  - type: action
+    user: egorov
+    object: compressor-k2
+    action: accept
+    meta: {journal_entry: 5, actual_date: '2026-11-20'}

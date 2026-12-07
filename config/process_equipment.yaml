@@ -1,46 +1,164 @@
 # Шаблон процесса оборудования: «Эксплуатация и ТОиР агрегата».
+# См. docs/spec.md §2.1 и §4.4.
 #
-# В 3-1-2 шаблон привязан к ТОЧНОМУ классу. Задание 3-2 требует общий шаблон
-# для базового класса, работающий для подвидов (pump и compressor) с проверкой
-# допусков конкретного подкласса.
+# Один общий циклический шаблон на БАЗОВОМ классе:
+#   applies_to: subclasses — работает и для pump, и для compressor;
+#   допуск температуры читается из фактического подкласса через parameter_ref
+#   (насос 60 °C, компрессор 80 °C) — копий автомата нет.
 #
-# TODO(architect): описать состояния, действия, роли, события и условия
-#                  в docs/spec.md и согласовать точки доработки ядра.
-# TODO(developer):   реализовать общий шаблон для наследников без хардкода.
+# Цикл: operating → maintenance → inspection → operating (повторно, без перезапуска).
+# Внеплановый сбой узла (событие node_fault) переводит агрегат в maintenance
+# из operating и из inspection.
 
 process: equipment_maintenance
 title: Эксплуатация и ТОиР насосно-компрессорного агрегата
-class: equipment # TODO: общий шаблон на базовый класс (доработка ядра)
+class: equipment
+applies_to: subclasses
 
 create_roles: [mechanic]
 
 actions:
   - id: start_maintenance
     title: Начать плановый ТОиР
-  # TODO(architect): добавить действия завершения, приёмки и пуска.
+  - id: measure_corpus_temp
+    title: Замерить температуру корпуса
+  - id: submit_for_inspection
+    title: Предъявить к приёмке
+  - id: accept
+    title: Принять агрегат
+  - id: return_for_rework
+    title: Вернуть на доработку
+  - id: decommission
+    title: Вывести из эксплуатации
 
 predicates:
-  - id: corpus_temp_in_range
-    parameter: corpus_temp
+  # --- паспорт заполнен ---
+  - id: serial_filled
+    parameter: serial_number
+    operator: filled
+  - id: position_filled
+    parameter: position
+    operator: filled
+  # --- комплектность строгой композиции: количество каждой части в её границах ---
+  - id: nodes_complete
+    parameter: nodes
     operator: in_range
-  # TODO(architect): добавить предикаты состояния и last_action узлов,
-  #                  проверку комплекта узлов и допусков подкласса.
+  # --- допуск конкретного подкласса: правый операнд — параметр-допуск объекта ---
+  - id: corpus_temp_ok
+    parameter: corpus_temp
+    operator: '<='
+    parameter_ref: max_corpus_temp
+  # --- состояние всего комплекта узлов: исправны и их процессы запущены ---
+  - id: nodes_serviceable
+    process: nodes
+    field: state
+    operator: '='
+    value: serviceable
+    aggregate: all
+  # --- контрольные испытания узлов по last_action ---
+  - id: motor_tested
+    process: motor
+    field: last_action
+    operator: '='
+    value: insulation_test
+    aggregate: all
+  - id: bearing_tested
+    process: bearing
+    field: last_action
+    operator: '='
+    value: vibration_test
+    aggregate: all
 
 states:
+  # Роли operating намеренно широкие: два действия в одном состоянии
+  # разводятся ролями перехода (M5).
   - id: operating
     title: В эксплуатации
     initial: true
-    roles: [mechanic]
+    roles: [mechanic, senior_mechanic]
   - id: maintenance
     title: Проведение ТОиР и устранение дефектов
     roles: [mechanic]
-  # TODO(architect): inspection, awaiting_launch, decommissioned.
+  - id: inspection
+    title: Проверка и приёмка оборудования
+    roles: [senior_mechanic]
+  - id: decommissioned
+    title: Выведен из эксплуатации
+    final: true
 
 transitions:
+  # T1: плановый ТОиР — нельзя начинать, пока хотя бы один узел неисправен
   - from: operating
     action: start_maintenance
     to: maintenance
+    roles: [mechanic]
+    condition:
+      - [nodes_serviceable]
     emit:
       - event: maintenance_started
-        to: nodes # TODO: адресация узлов после согласования композиции
-  # TODO(architect): остальные переходы, события и условия.
+        to: nodes
+
+  # T3: замер температуры корпуса — обновляет замер (M3), состояние не меняется
+  - from: maintenance
+    action: measure_corpus_temp
+    to: maintenance
+    roles: [mechanic]
+    update:
+      - parameter: corpus_temp
+        input: corpus_temp
+
+  # T4: предъявление к приёмке (графа «подпись исполнителя»)
+  - from: maintenance
+    action: submit_for_inspection
+    to: inspection
+    roles: [mechanic]
+    condition:
+      - [serial_filled, position_filled]
+
+  # T5: приёмка (графа «подпись проверяющего»): ДНФ приёмки = допуск к пуску
+  - from: inspection
+    action: accept
+    to: operating
+    roles: [senior_mechanic]
+    condition:
+      - [serial_filled, position_filled, corpus_temp_ok, nodes_complete,
+         nodes_serviceable, motor_tested, bearing_tested]
+
+  # T6: возврат на доработку — только при наличии основания (полнота ДНФ)
+  - from: inspection
+    action: return_for_rework
+    to: maintenance
+    roles: [senior_mechanic]
+    condition:
+      - [not nodes_complete]
+      - [not nodes_serviceable]
+      - [not motor_tested]
+      - [not bearing_tested]
+      - [not corpus_temp_ok]
+    emit:
+      - event: rework_requested
+        to: nodes
+
+  # T2: внеплановый сбой узла в эксплуатации
+  - from: operating
+    on_event: node_fault
+    source: nodes
+    to: maintenance
+    emit:
+      - event: maintenance_started
+        to: nodes
+
+  # T7: сбой узла во время приёмки
+  - from: inspection
+    on_event: node_fault
+    source: nodes
+    to: maintenance
+    emit:
+      - event: maintenance_started
+        to: nodes
+
+  # T8: вывод из эксплуатации (вне сценария; даёт циклическому процессу конец)
+  - from: operating
+    action: decommission
+    to: decommissioned
+    roles: [senior_mechanic]

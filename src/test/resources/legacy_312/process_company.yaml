@@ -1,0 +1,52 @@
+process: company_verification
+title: Проверка заказчика
+class: company
+create_roles: [inspector]
+
+actions:
+  - id: approve
+    title: Подтвердить проверку заказчика
+  - id: revise
+    title: Назначить повторную проверку
+
+predicates:
+  - id: name_filled
+    parameter: name
+    operator: filled
+  - id: orders_not_cancelled # оператор "!=" по состоянию связанного процесса
+    process: orders # связь фирмы на её заказы
+    field: state
+    operator: '!='
+    value: cancelled
+    aggregate: all
+
+states:
+  - id: checking
+    title: Проверка заказчика
+    initial: true
+    roles: [inspector]
+  - id: verified
+    title: Заказчик проверен
+    roles: [inspector]
+
+transitions:
+  - from: checking
+    action: approve
+    to: verified
+    condition:
+      - [name_filled]
+  - from: verified
+    action: revise
+    to: checking
+    condition:
+      - [orders_not_cancelled]
+    emit:
+      - event: customer_changed
+        to: orders # адресаты выбираются у фирмы-источника
+  - from: verified # обработчик события от заказа
+    on_event: order_cancelled
+    source: orders # допустимые отправители — из связи orders у фирмы
+    to: checking
+    emit:
+      - event: customer_changed
+        to: orders # цепочка: сообщение уйдёт в конец очереди

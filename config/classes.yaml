@@ -1,12 +1,14 @@
 # Восстановленная модель объектов по журналу ТОиР насосов и компрессоров СУГ
-# (ГОСТ Р 54982-2012, Приложение Ц, вариант 3).
+# (ГОСТ Р 54982-2012, Приложение Ц, вариант 3). См. docs/spec.md §1.3–1.4.
 #
 # Механизм объектной модели 3-1-2 — наследование параметров (`parent`).
-# Задание 3-2 дополнительно требует строгую композицию физических узлов;
-# способ её описания в конфигурации определит `architect` в docs/spec.md.
+# Задание 3-2 дополнительно требует строгую композицию физических узлов:
+# группа `nodes` объявлена на базовом классе и наследуется подвидами.
 #
-# TODO(architect): согласовать синтаксис блока композиции узлов и его загрузку.
-# TODO(architect): согласовать общий шаблон процесса для базового класса оборудования.
+# Роли параметров разделены намеренно (spec §1.3):
+#   * паспорт  — неизменяемые реквизиты объекта;
+#   * допуск   — параметр-граница (сравнивается предикатом через parameter_ref);
+#   * замер    — изменяемое техническое значение (обновляется командой с inputs).
 
 classes:
   # ---------------------------------------------------------------------------
@@ -14,7 +16,25 @@ classes:
   # ---------------------------------------------------------------------------
   - id: equipment
     title: Насосно-компрессорный агрегат СУГ
+    composition:
+      - id: nodes                 # имя группы = адресат emit.to / source / источник предикатов
+        title: Физические узлы агрегата
+        owner_reference: owner    # обратная ссылка у узла строится ядром
+        parts:
+          - id: motor
+            title: Приводной электродвигатель
+            class: drive_motor
+            quantity_min: 1       # комплект «ровно один ЭД и один ПУ» проверяется
+            quantity_max: 1       # предикатом nodes_complete (in_range по группе)
+            required: false       # загрузка допускает неполный комплект (spec §4.7)
+          - id: bearing
+            title: Подшипниковый узел вала
+            class: bearing_unit
+            quantity_min: 1
+            quantity_max: 1
+            required: false
     parameters:
+      # --- паспорт (графа 3 бланка) ---
       - id: model
         title: Марка, тип
         type: string
@@ -29,11 +49,18 @@ classes:
       - id: position
         title: Номер по технологической схеме
         type: string
+      # --- общий реквизит (шапка бланка) ---
+      - id: operating_organization
+        title: Наименование объекта (эксплуатирующая организация)
+        type: string
+        default: ООО «ГазТрансСервис», насосно-компрессорное отделение ГНС
+      # --- допуск (переопределяется в подвидах) ---
       - id: max_corpus_temp
         title: Допустимая температура корпуса, °C
         type: decimal
         min: 0
         max: 200
+      # --- изменяемый замер (графа 6 бланка) ---
       - id: corpus_temp
         title: Фактическая температура корпуса, °C
         type: decimal
@@ -44,7 +71,7 @@ classes:
     title: Насос жидкой фазы СУГ
     parent: equipment
     parameters:
-      - id: max_corpus_temp # переопределение допуска: не выше 60 °C
+      - id: max_corpus_temp      # переопределение допуска: не выше 60 °C
         title: Допустимая температура корпуса, °C
         type: decimal
         min: 0
@@ -55,7 +82,7 @@ classes:
     title: Газовый компрессор паровой фазы СУГ
     parent: equipment
     parameters:
-      - id: max_corpus_temp # переопределение допуска: не выше 80 °C
+      - id: max_corpus_temp      # переопределение допуска: не выше 80 °C
         title: Допустимая температура корпуса, °C
         type: decimal
         min: 0
@@ -74,13 +101,13 @@ classes:
       - id: serial_number
         title: Заводской номер
         type: string
-      - id: min_insulation_resistance
+      - id: min_insulation_resistance   # допуск
         title: Минимальное сопротивление изоляции обмоток, МОм
         type: decimal
         min: 0
         max: 1000
         default: 5.0
-      - id: insulation_resistance
+      - id: insulation_resistance       # замер
         title: Фактическое сопротивление изоляции обмоток, МОм
         type: decimal
         min: 0
@@ -95,13 +122,13 @@ classes:
       - id: serial_number
         title: Заводской номер
         type: string
-      - id: max_vibration
+      - id: max_vibration               # допуск
         title: Допустимая СКЗ виброскорости, мм/с
         type: decimal
         min: 0
         max: 100
         default: 4.5
-      - id: vibration
+      - id: vibration                   # замер
         title: Фактическая СКЗ виброскорости, мм/с
         type: decimal
         min: 0

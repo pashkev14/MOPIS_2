@@ -1,24 +1,40 @@
-# Шаблон процесса узла: «Эксплуатация и проверка приводного электродвигателя».
+# Шаблон процесса узла: «Эксплуатация и ремонт приводного электродвигателя».
+# См. docs/spec.md §2.2 и §4.4.
 #
-# TODO(architect): описать состояния, действия, роли и события в docs/spec.md.
-# TODO(developer):   реализовать проверку сопротивления изоляции и стендовое испытание.
+# Симметричен процессу подшипникового узла. В исправное состояние ведут два пути:
+#   * insulation_test — контрольное испытание (проверка допуска) — «сильный» путь;
+#   * inspect         — внешний осмотр без проверки — «слабый» путь.
+# Различие фиксируется в last_action: после inspect агрегат приёмку не пройдёт,
+# поэтому нужен именно insulation_test.
 
 process: drive_motor_service
-title: Эксплуатация и проверка приводного электродвигателя
+title: Эксплуатация и ремонт приводного электродвигателя
 class: drive_motor
 
 create_roles: [electrician]
 
 actions:
+  - id: measure_insulation
+    title: Замерить сопротивление изоляции
   - id: record_fault
     title: Зафиксировать сбой
-  # TODO(architect): ревизия, сушка/пропитка обмотки, стендовое испытание, осмотр.
+  - id: take_for_repair
+    title: Взять в ремонт
+  - id: repair_insulation
+    title: Сушка и пропитка обмотки
+  - id: insulation_test
+    title: Контрольное испытание изоляции
+  - id: inspect
+    title: Внешний осмотр
 
 predicates:
-  - id: insulation_in_range
+  - id: insulation_measured
     parameter: insulation_resistance
-    operator: in_range
-  # TODO(architect): предикат сравнения с min_insulation_resistance.
+    operator: filled
+  - id: insulation_ok
+    parameter: insulation_resistance
+    operator: '>='
+    parameter_ref: min_insulation_resistance
 
 states:
   - id: serviceable
@@ -28,13 +44,73 @@ states:
   - id: fault
     title: Неисправен (сбой)
     roles: [electrician]
-  # TODO(architect): maintenance.
+  - id: maintenance
+    title: Ревизия и ремонт обмотки
+    roles: [electrician]
 
 transitions:
+  # замер в эксплуатации — обновление insulation_resistance (M3)
+  - from: serviceable
+    action: measure_insulation
+    to: serviceable
+    update:
+      - parameter: insulation_resistance
+        input: insulation_resistance
+
+  # фиксация сбоя только по подтверждённому замеру вне допуска; уведомление владельца
   - from: serviceable
     action: record_fault
     to: fault
+    condition:
+      - [insulation_measured, not insulation_ok]
     emit:
       - event: node_fault
-        to: owner # TODO: обратная связь с агрегатом-владельцем
-  # TODO(architect): остальные переходы.
+        to: owner
+
+  # ручное взятие в ремонт — только из состояния сбоя
+  - from: fault
+    action: take_for_repair
+    to: maintenance
+
+  # плановый ТОиР от владельца
+  - from: serviceable
+    on_event: maintenance_started
+    source: owner
+    to: maintenance
+
+  # возврат на доработку от владельца
+  - from: serviceable
+    on_event: rework_requested
+    source: owner
+    to: maintenance
+
+  # повторный замер в ремонте
+  - from: maintenance
+    action: measure_insulation
+    to: maintenance
+    update:
+      - parameter: insulation_resistance
+        input: insulation_resistance
+
+  # сушка и пропитка обмотки (строка 2 журнала); метаданные дефекта/даты — в meta команды
+  - from: maintenance
+    action: repair_insulation
+    to: maintenance
+
+  # контрольное испытание — единственный «сильный» путь в исправное состояние
+  - from: maintenance
+    action: insulation_test
+    to: serviceable
+    condition:
+      - [insulation_ok]
+
+  # внешний осмотр — «слабый» путь: last_action = inspect, приёмку не пройдёт
+  - from: maintenance
+    action: inspect
+    to: serviceable
+
+  # идемпотентная повторная доставка возврата на доработку
+  - from: maintenance
+    on_event: rework_requested
+    source: owner
+    to: maintenance

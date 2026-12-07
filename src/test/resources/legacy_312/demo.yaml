@@ -1,0 +1,93 @@
+# Сценарий демонстрации: выполняется по порядку при запуске без аргументов.
+commands:
+  - {type: start,  user: ivanov,    object: cmp-1}
+  - {type: action, user: ivanov,    object: cmp-1, action: declare}
+  - {type: action, user: petrov,    object: cmp-1, action: submit}
+  - {type: action, user: ivanov,    object: cmp-1, action: submit}
+  - {type: action, user: petrov,    object: cmp-1, action: return_kb}
+  - {type: action, user: ivanov,    object: cmp-1, action: submit}
+  - {type: action, user: ivanov,    object: cmp-1, action: approve_kb}
+  - {type: action, user: petrov,    object: cmp-1, action: approve_kb}
+  - {type: action, user: sokolova,  object: cmp-1, action: approve_to}
+  - {type: action, user: kuznetsov, object: cmp-1, action: find_suppliers}
+  - {type: action, user: petrov,    object: cmp-1, action: allow}
+  - {type: action, user: sidorov,   object: cmp-1, action: allow}
+  - {type: action, user: sidorov,   object: cmp-1, action: confirm_allow}
+  - {type: action, user: sidorov,   object: cmp-1, action: forbid}
+  - {type: action, user: sidorov,   object: cmp-1, action: allow}
+
+  - {type: start,  user: ivanov,    object: cmp-heavy}
+  - {type: action, user: ivanov,    object: cmp-heavy, action: declare}
+  - {type: action, user: ivanov,    object: cmp-heavy, action: submit}
+
+  - {type: start,  user: ivanov,    object: cmp-undefined}
+  - {type: action, user: ivanov,    object: cmp-undefined, action: declare}
+
+  - {type: start,  user: ivanov,    object: cmp-custom}
+  - {type: action, user: ivanov,    object: cmp-custom, action: declare}
+  - {type: action, user: ivanov,    object: cmp-custom, action: submit}
+  - {type: action, user: petrov,    object: cmp-custom, action: approve_kb}
+  - {type: action, user: sokolova,  object: cmp-custom, action: approve_to}
+  - {type: action, user: kuznetsov, object: cmp-custom, action: no_production}
+  - {type: action, user: kuznetsov, object: cmp-custom, action: supplier_refused}
+  - {type: action, user: kuznetsov, object: cmp-custom, action: supplier_agreed}
+  - {type: action, user: sidorov,   object: cmp-custom, action: allow}
+  - {type: action, user: sidorov,   object: cmp-custom, action: confirm_allow}
+
+  - {type: start,  user: ivanov,    object: cmp-explicit-null}
+  - {type: action, user: ivanov,    object: cmp-explicit-null, action: declare}
+  - {type: action, user: ivanov,    object: cmp-explicit-null, action: submit}
+  - {type: action, user: petrov,    object: cmp-explicit-null, action: approve_kb}
+  - {type: action, user: sokolova,  object: cmp-explicit-null, action: approve_to}
+  - {type: action, user: kuznetsov, object: cmp-explicit-null, action: find_suppliers}
+
+  - {type: start,  user: ivanov,    object: itm-1}
+  - {type: start,  user: ivanov,    object: cmp-1}
+
+  # --- взаимодействие: заказ и проверка заказчика ---
+  - {type: start,  user: morozov, object: order-1}
+  - {type: start,  user: volkova, object: company-1}
+  - {type: action, user: morozov, object: order-1,   action: submit} # отказ: заказчик не проверен
+  - {type: action, user: volkova, object: company-1, action: approve}
+  - {type: action, user: morozov, object: order-1,   action: submit} # повтор команды — успех
+  - {type: action, user: morozov, object: order-1,   action: return}
+  - {type: action, user: morozov, object: order-1,   action: submit}
+  - {type: action, user: volkova, object: company-1, action: revise} # событие customer_changed
+  - {type: action, user: volkova, object: company-1, action: approve}
+  - {type: action, user: morozov, object: order-1,   action: submit}
+  - {type: action, user: morozov, object: order-1,   action: confirm}
+  - {type: action, user: volkova, object: company-1, action: revise} # доставка отклонена: заказ завершён
+  - {type: action, user: morozov, object: order-1,   action: submit}
+
+  - {type: start,  user: morozov, object: order-heavy}
+  - {type: action, user: morozov, object: order-heavy, action: submit} # сумма вне диапазона
+  - {type: start,  user: morozov, object: order-unlinked}
+  - {type: action, user: morozov, object: order-unlinked, action: submit} # связи customer нет
+  - {type: action, user: morozov, object: order-unlinked, action: cancel} # emit: нет связи → отказ
+  - {type: start,  user: morozov, object: order-orphan}
+  - {type: action, user: morozov, object: order-orphan, action: submit} # company-9 не запущен
+  - {type: action, user: morozov, object: order-orphan, action: cancel} # событие незапущенному
+
+  - {type: start,  user: morozov, object: order-3}
+  - {type: start,  user: volkova, object: company-3}
+  - {type: action, user: volkova, object: company-3, action: approve}
+  - {type: action, user: morozov, object: order-3, action: cancel} # цепочка из двух событий
+
+  - {type: start,  user: morozov, object: order-multi}
+  - {type: action, user: morozov, object: order-multi, action: submit} # company-2 не запущен: all ложно
+  - {type: action, user: volkova, object: company-1, action: approve}
+  - {type: action, user: morozov, object: order-multi, action: submit} # всё ещё ложь
+  - {type: start,  user: volkova, object: company-2}
+  - {type: action, user: volkova, object: company-2, action: approve}
+  - {type: action, user: morozov, object: order-multi, action: submit} # оба одобрили: all истинно
+
+  - {type: start,  user: morozov, object: order-quick}
+  - {type: action, user: morozov, object: order-quick, action: submit} # ни один не запущен
+  - {type: start,  user: volkova, object: company-4}
+  - {type: action, user: volkova, object: company-4, action: approve}
+  - {type: action, user: morozov, object: order-quick, action: submit} # any: company-4 одобрил
+
+  - {type: start,  user: morozov, object: order-2}
+  - {type: action, user: morozov, object: order-2, action: submit}
+  - {type: action, user: volkova, object: company-2, action: revise} # событие в order-2
+  - {type: action, user: morozov, object: order-2, action: cancel} # событие в company-2

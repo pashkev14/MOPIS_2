@@ -1,0 +1,91 @@
+process: purchase_order
+title: Подготовка заказа на поставку
+class: order # шаблон привязан к ТОЧНОМУ классу
+create_roles: [manager]
+
+actions:
+  - id: submit
+    title: Передать заказ на подтверждение
+  - id: confirm
+    title: Подтвердить заказ
+  - id: return
+    title: Вернуть на подготовку
+  - id: cancel
+    title: Отменить заказ
+
+# Ровно одно из полей parameter / class_id / process.
+predicates:
+  - id: amount_valid
+    parameter: amount
+    operator: in_range
+  - id: small_amount # малая сумма: допустим ускоренный порядок
+    parameter: amount
+    operator: '<='
+    value: 1000
+  - id: customer_verified # состояние связанного процесса, агрегатор all
+    process: customer
+    field: state
+    operator: '='
+    value: verified
+    aggregate: all
+  - id: customer_approved # последнее успешное действие связанного процесса
+    process: customer
+    field: last_action
+    operator: '='
+    value: approve
+    aggregate: all
+  - id: quick_approved # стратегия any: достаточно одного одобрения
+    process: customer
+    field: last_action
+    operator: '='
+    value: approve
+    aggregate: any
+  - id: customer_revised # отрицание в ДНФ
+    process: customer
+    field: last_action
+    operator: '='
+    value: revise
+    aggregate: all
+
+states:
+  - id: preparing
+    title: Подготовка
+    initial: true
+    roles: [manager]
+  - id: ready
+    title: Готов к подтверждению
+    roles: [manager]
+  - id: done
+    title: Подтверждён
+    final: true
+  - id: cancelled
+    title: Отменён
+    final: true
+
+# Условие: список дизъюнктов (ИЛИ), дизъюнкт — список предикатов (И), допускается "not <id>".
+transitions:
+  - from: preparing
+    action: submit
+    to: ready
+    condition:
+      - [amount_valid, customer_verified, customer_approved] # обычный порядок, all
+      - [amount_valid, small_amount, quick_approved] # ускоренный порядок, any
+  - from: ready
+    action: confirm
+    to: done
+    condition:
+      - [amount_valid, customer_verified, not customer_revised]
+      - [amount_valid, small_amount, quick_approved]
+  - from: ready
+    action: return
+    to: preparing
+  - from: preparing
+    action: cancel
+    to: cancelled
+    emit:
+      - event: order_cancelled
+        to: customer # имя связи У ИСТОЧНИКА (у заказа)
+  - from: ready # событийный переход: без пользователя и ролей
+    on_event: customer_changed
+    source: customer # имя связи У ПОЛУЧАТЕЛЯ (у заказа)
+    to: preparing
