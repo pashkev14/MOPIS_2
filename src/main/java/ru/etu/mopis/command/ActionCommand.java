@@ -3,6 +3,7 @@ package ru.etu.mopis.command;
 import java.util.Map;
 
 import ru.etu.mopis.error.CommandOutcome;
+import ru.etu.mopis.error.ReasonCode;
 import ru.etu.mopis.error.RejectedException;
 import ru.etu.mopis.fsm.ActResult;
 import ru.etu.mopis.fsm.ProcessEngine;
@@ -70,7 +71,8 @@ public final class ActionCommand implements Command {
     public CommandResult execute() {
         String stateBefore = engine.stateOf(objectId);
         User user = engine.users().find(userId).orElseThrow(
-                () -> new RejectedException("пользователь не найден: " + userId));
+                () -> new RejectedException(ReasonCode.USER_NOT_FOUND,
+                        "пользователь не найден: " + userId));
         ActResult result = engine.act(user, objectId, actionId, inputs, meta,
                 commandId == null ? "cmd-" + java.util.UUID.randomUUID().toString().replace("-", "")
                         : commandId);

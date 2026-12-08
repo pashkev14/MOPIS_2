@@ -136,7 +136,7 @@ public final class JsonLinesLog implements AuditLog, AutoCloseable {
 
     private void writeEvent(JsonGenerator generator, EventEntry entry) throws IOException {
         generator.writeStartObject();
-        writeEnvelopePrefix(generator, EntryType.COMMAND);
+        writeEnvelopePrefix(generator, EntryType.EVENT);
 
         generator.writeStringField("entry_type", EntryType.EVENT.wireName());
         generator.writeStringField("event", entry.eventName());

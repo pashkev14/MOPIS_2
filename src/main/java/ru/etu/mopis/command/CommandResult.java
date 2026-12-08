@@ -3,6 +3,7 @@ package ru.etu.mopis.command;
 import java.util.List;
 import java.util.Map;
 
+import ru.etu.mopis.audit.MapCopy;
 import ru.etu.mopis.audit.ParamChange;
 import ru.etu.mopis.error.CommandOutcome;
 import ru.etu.mopis.event.EventDelivery;
@@ -37,7 +38,7 @@ public record CommandResult(CommandOutcome outcome,
         emittedEventIds = emittedEventIds == null ? List.of() : List.copyOf(emittedEventIds);
         deliveries = deliveries == null ? List.of() : List.copyOf(deliveries);
         changes = changes == null ? List.of() : List.copyOf(changes);
-        metadata = metadata == null || metadata.isEmpty() ? null : Map.copyOf(metadata);
+        metadata = metadata == null || metadata.isEmpty() ? null : MapCopy.of(metadata);
     }
 
     public CommandResult(CommandOutcome outcome,

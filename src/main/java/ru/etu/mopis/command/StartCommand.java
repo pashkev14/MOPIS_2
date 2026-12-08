@@ -1,6 +1,7 @@
 package ru.etu.mopis.command;
 
 import ru.etu.mopis.error.CommandOutcome;
+import ru.etu.mopis.error.ReasonCode;
 import ru.etu.mopis.error.RejectedException;
 import ru.etu.mopis.fsm.ProcessEngine;
 import ru.etu.mopis.fsm.ProcessInstance;
@@ -32,7 +33,8 @@ public final class StartCommand implements Command {
     @Override
     public CommandResult execute() {
         User user = engine.users().find(userId).orElseThrow(
-                () -> new RejectedException("пользователь не найден: " + userId));
+                () -> new RejectedException(ReasonCode.USER_NOT_FOUND,
+                        "пользователь не найден: " + userId));
         ProcessInstance instance = engine.start(user, objectId);
         return new CommandResult(CommandOutcome.ACCEPTED, null, instance.stateId(), null,
                 "процесс " + instance.processId() + " запущен");

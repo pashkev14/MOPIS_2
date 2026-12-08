@@ -61,9 +61,9 @@ public record CommandEntry(String commandType,
         emittedEventIds = emittedEventIds == null ? List.of() : List.copyOf(emittedEventIds);
         userRoles = userRoles == null ? List.of() : List.copyOf(userRoles);
         changes = changes == null ? List.of() : List.copyOf(changes);
-        metadata = metadata == null || metadata.isEmpty() ? null : Map.copyOf(metadata);
-        inputs = inputs == null ? Map.of() : Map.copyOf(inputs);
-        meta = meta == null ? Map.of() : Map.copyOf(meta);
+        metadata = metadata == null || metadata.isEmpty() ? null : MapCopy.of(metadata);
+        inputs = MapCopy.of(inputs);
+        meta = MapCopy.of(meta);
     }
 
     /** Конструктор 3-1-1: идентификаторы корреляции генерируются. */
