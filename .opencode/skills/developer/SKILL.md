@@ -1,6 +1,6 @@
 ---
 name: developer
-description: Carry over the 3-1-2 engine, extend it generically for TOR restoration (composition, measurements, metadata, shared templates), and write the variant 3 configuration and scenario.
+description: Carry over the 3-1-2 engine, extend it generically for the TOR application (composition, measurements, metadata, shared templates), and write the variant 3 configuration and scenario.
 ---
 
 # Instructions
